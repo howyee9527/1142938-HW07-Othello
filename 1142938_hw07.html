@@ -1,0 +1,2266 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>1142938 HW07</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700;900&family=Shippori+Mincho:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --hinoki-light: #ebd0a3;
+      --hinoki-mid: #d7ab6e;
+      --hinoki-deep: #b88446;
+      --hinoki-edge: #8c5c28;
+      --engrave-dark: #462b12;
+      --engrave-highlight: rgba(255, 241, 214, 0.45);
+      --tatami-base: #8a9566;
+      --tatami-accent: #748052;
+      --tatami-beri: #202c39;
+      --tatami-beri-gold: #b89856;
+      --panel-bg: rgba(34, 24, 16, 0.84);
+      --panel-border: rgba(235, 208, 163, 0.26);
+      --text-main: #f9f3e8;
+      --text-muted: #d5c4a8;
+      --gold-accent: #e4b86a;
+      --jade-accent: #63b995;
+      --danger-accent: #c95b5b;
+      --board-size: min(68vmin, 620px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      font-family: "Shippori Mincho", "Noto Serif TC", "Microsoft JhengHei UI", serif;
+      color: var(--text-main);
+      background: #2b261c;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .svg-defs {
+      position: absolute;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================================
+       TATAMI MAT & SHOJI WINDOW NATURAL LIGHTING ENVIRONMENT
+       ========================================================= */
+    .tatami-room {
+      position: relative;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(10px, 2vw, 24px);
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 250, 225, 0.04) 0px,
+          rgba(255, 250, 225, 0.04) 2px,
+          rgba(42, 48, 26, 0.09) 2px,
+          rgba(42, 48, 26, 0.09) 4px
+        ),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 252, 232, 0.03) 0px,
+          rgba(255, 252, 232, 0.03) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        radial-gradient(circle at 28% 22%, #a6b07e 0%, #869162 48%, #677149 100%);
+      transition: filter 0.6s ease;
+    }
+
+    .tatami-texture {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.42;
+      filter: url(#tatami-weave);
+      z-index: 0;
+    }
+
+    /* Traditional Tatami Cloth Borders (Tatami-beri) */
+    .tatami-beri {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      width: clamp(18px, 2.4vw, 34px);
+      background:
+        repeating-linear-gradient(
+          45deg,
+          rgba(184, 152, 86, 0.25) 0px,
+          rgba(184, 152, 86, 0.25) 3px,
+          transparent 3px,
+          transparent 9px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(184, 152, 86, 0.25) 0px,
+          rgba(184, 152, 86, 0.25) 3px,
+          transparent 3px,
+          transparent 9px
+        ),
+        linear-gradient(90deg, #16202b, #253445 50%, #16202b);
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .beri-left { left: 6%; }
+    .beri-right { right: 6%; }
+
+    /* Soft Natural Shoji Window Lighting & Gentle Shadows */
+    .shoji-sunlight {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        linear-gradient(
+          132deg,
+          rgba(255, 250, 236, 0.36) 0%,
+          rgba(255, 246, 224, 0.16) 36%,
+          rgba(38, 30, 18, 0.14) 72%,
+          rgba(18, 13, 8, 0.38) 100%
+        );
+      transition: background 0.6s ease;
+    }
+
+    body.lighting-twilight .shoji-sunlight {
+      background:
+        radial-gradient(circle at 35% 30%, rgba(255, 196, 118, 0.24) 0%, rgba(224, 140, 62, 0.08) 45%, rgba(12, 9, 6, 0.62) 100%);
+    }
+
+    .ambient-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      box-shadow: inset 0 0 110px rgba(15, 12, 7, 0.48);
+    }
+
+    /* =========================================================
+       RESPONSIVE MAIN LAYOUT (16:9 DESKTOP -> TABLET -> MOBILE)
+       ========================================================= */
+    .app-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1420px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(310px, 390px);
+      gap: clamp(14px, 2.2vw, 28px);
+      align-items: center;
+    }
+
+    .board-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(8px, 1.2vh, 14px);
+    }
+
+    /* =========================================================
+       TOP HUD & SCORE CARDS
+       ========================================================= */
+    .top-hud {
+      width: 100%;
+      max-width: calc(var(--board-size) + 44px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 10px 16px;
+      box-shadow: 0 10px 26px rgba(15, 10, 5, 0.35);
+    }
+
+    .brand-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .jp-crest {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+      color: #2b1a0a;
+      background: radial-gradient(circle at 35% 30%, #f7e1b5, #c8964e);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      flex-shrink: 0;
+    }
+
+    .brand-badge h1 {
+      font-size: clamp(1.05rem, 1.45vw, 1.32rem);
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #fdf7ec;
+    }
+
+    .brand-badge .subtitle {
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      color: var(--gold-accent);
+      opacity: 0.92;
+    }
+
+    .score-cards {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .player-card {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: rgba(255, 248, 235, 0.06);
+      border: 1px solid rgba(255, 248, 235, 0.12);
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .player-card.active {
+      background: rgba(228, 184, 106, 0.18);
+      border-color: var(--gold-accent);
+      box-shadow: 0 0 16px rgba(228, 184, 106, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .stone-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .slate-mini {
+      background: radial-gradient(circle at 32% 28%, #545963 0%, #1d2026 42%, #0b0c0e 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+    }
+
+    .shell-mini {
+      background: radial-gradient(circle at 32% 28%, #ffffff 0%, #f3ecde 52%, #cfc2ab 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    }
+
+    .player-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .player-role {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .player-score {
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .turn-pill {
+      font-size: 0.65rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--gold-accent);
+      color: #261607;
+      font-weight: 700;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.25s ease;
+    }
+
+    .player-card.active .turn-pill {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .versus-divider {
+      font-size: 0.78rem;
+      color: var(--gold-accent);
+      font-weight: 700;
+      padding: 0 2px;
+    }
+
+    /* =========================================================
+       BLITZ TIMER BAR
+       ========================================================= */
+    .blitz-bar-wrap {
+      width: 100%;
+      max-width: calc(var(--board-size) + 44px);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 6px 14px;
+    }
+
+    .blitz-bar-wrap.hidden {
+      display: none;
+    }
+
+    .blitz-bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .blitz-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .blitz-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #e06c53, #e4b86a, #7ac99c);
+      transition: width 0.1s linear;
+    }
+
+    /* =========================================================
+       LUXURY NATURAL HINOKI WOOD BOARD & ENGRAVED GRID LINES
+       ========================================================= */
+    .board-perspective-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .hinoki-board-frame {
+      position: relative;
+      width: calc(var(--board-size) + 44px);
+      height: calc(var(--board-size) + 44px);
+      border-radius: 14px;
+      padding: 22px;
+      background:
+        linear-gradient(145deg, #edd3a6 0%, #d8ac6e 48%, #bc894a 100%);
+      box-shadow:
+        16px 24px 42px rgba(16, 12, 6, 0.62),
+        4px 8px 14px rgba(16, 12, 6, 0.38),
+        0 9px 0 #8a5b28,
+        0 11px 4px rgba(0, 0, 0, 0.45),
+        inset 1px 1px 2px rgba(255, 250, 236, 0.75),
+        inset -2px -2px 4px rgba(92, 56, 20, 0.45);
+      transition: transform 0.35s ease;
+    }
+
+    .hinoki-wood-surface {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px;
+      background:
+        repeating-linear-gradient(
+          2deg,
+          rgba(164, 114, 54, 0.07) 0px,
+          rgba(164, 114, 54, 0.07) 3px,
+          rgba(255, 239, 206, 0.08) 3px,
+          rgba(255, 239, 206, 0.08) 8px,
+          rgba(142, 92, 38, 0.06) 8px,
+          rgba(142, 92, 38, 0.06) 13px
+        ),
+        linear-gradient(135deg, rgba(255, 248, 230, 0.28), rgba(120, 76, 28, 0.16));
+      filter: url(#hinoki-grain);
+      pointer-events: none;
+    }
+
+    .hinoki-inner-bevel {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 6px;
+      box-shadow:
+        inset 2px 2px 4px rgba(64, 38, 14, 0.55),
+        inset -1px -1px 2px rgba(255, 244, 222, 0.6);
+    }
+
+    .coords-top {
+      position: absolute;
+      top: -17px;
+      left: 0;
+      right: 0;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: rgba(74, 44, 16, 0.78);
+      text-shadow: 0 1px 0 rgba(255, 245, 224, 0.55);
+      pointer-events: none;
+    }
+
+    .coords-left {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -15px;
+      display: grid;
+      grid-template-rows: repeat(8, 1fr);
+      align-items: center;
+      text-align: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: rgba(74, 44, 16, 0.78);
+      text-shadow: 0 1px 0 rgba(255, 245, 224, 0.55);
+      pointer-events: none;
+    }
+
+    /* 8x8 Engraved Grid */
+    .othello-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      border-top: 2px solid var(--engrave-dark);
+      border-left: 2px solid var(--engrave-dark);
+      perspective: 1100px;
+    }
+
+    .cell {
+      position: relative;
+      border-right: 1.5px solid var(--engrave-dark);
+      border-bottom: 1.5px solid var(--engrave-dark);
+      box-shadow:
+        inset 1px 1px 0 var(--engrave-highlight),
+        inset -1px -1px 1px rgba(68, 40, 14, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transform-style: preserve-3d;
+      transition: background-color 0.2s ease;
+    }
+
+    /* Traditional Hoshi Star Points at board intersections */
+    .cell.hoshi::before {
+      content: "";
+      position: absolute;
+      bottom: -4.5px;
+      right: -4.5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #3d240d;
+      box-shadow: 0 1px 0 rgba(255, 242, 214, 0.55);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .cell.valid-move:hover {
+      background-color: rgba(255, 244, 210, 0.24);
+    }
+
+    /* Legal Move Glowing Indicator */
+    .valid-dot {
+      width: 24%;
+      height: 24%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 248, 220, 0.92) 0%, rgba(212, 155, 68, 0.65) 70%, transparent 100%);
+      box-shadow: 0 0 10px rgba(235, 182, 88, 0.75);
+      animation: zenPulse 2.1s infinite ease-in-out;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .cell.valid-move:hover .valid-dot {
+      transform: scale(2.8);
+      opacity: 0.42;
+    }
+
+    /* AI Hint Ring */
+    .cell.hint-cell::after {
+      content: "";
+      position: absolute;
+      inset: 10%;
+      border-radius: 50%;
+      border: 2.5px dashed #fff2b2;
+      box-shadow: 0 0 14px rgba(255, 224, 115, 0.95), inset 0 0 10px rgba(255, 224, 115, 0.55);
+      animation: spinHint 4s linear infinite;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* =========================================================
+       SMOOTH POLISHED BLACK SLATE & WHITE SHELL STONES (3D)
+       ========================================================= */
+    .stone {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* Black Slate Stone (Nachi-guro) */
+    .stone.black {
+      background:
+        radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0.04) 24%, transparent 45%),
+        radial-gradient(circle at 36% 32%, #444952 0%, #202329 35%, #111317 78%, #07080a 100%);
+      box-shadow:
+        4px 6px 9px rgba(24, 15, 6, 0.58),
+        1px 2px 3px rgba(0, 0, 0, 0.65),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* White Clamshell Stone (Hamaguri) */
+    .stone.white {
+      background:
+        repeating-radial-gradient(
+          circle at 22% 24%,
+          rgba(222, 209, 186, 0.22) 0px,
+          rgba(222, 209, 186, 0.22) 2px,
+          rgba(255, 255, 255, 0.14) 2px,
+          rgba(255, 255, 255, 0.14) 5px
+        ),
+        radial-gradient(circle at 30% 26%, #ffffff 0%, #fbf7ee 38%, #ece3d2 78%, #d2c4ab 100%);
+      box-shadow:
+        4px 6px 9px rgba(24, 15, 6, 0.50),
+        1px 2px 3px rgba(45, 32, 16, 0.35),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95),
+        inset 0 -2px 4px rgba(168, 151, 122, 0.55);
+    }
+
+    /* Karesansui Zen Obstacle Stone (Variation Mode) */
+    .stone.zen-block {
+      width: 78%;
+      height: 78%;
+      border-radius: 46% 54% 49% 51% / 52% 45% 55% 48%;
+      background:
+        radial-gradient(circle at 32% 28%, #9aa396 0%, #687365 45%, #3f473d 88%, #282e27 100%);
+      box-shadow:
+        4px 6px 9px rgba(20, 14, 6, 0.58),
+        inset 0 2px 3px rgba(220, 232, 214, 0.45),
+        inset -2px -3px 5px rgba(25, 30, 24, 0.7);
+    }
+
+    .stone.zen-block::after {
+      content: "";
+      position: absolute;
+      bottom: 14%;
+      right: 16%;
+      width: 34%;
+      height: 24%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(114, 148, 86, 0.75), transparent 75%);
+    }
+
+    /* Last Move Golden Inlay Indicator */
+    .stone.last-move::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 22%;
+      height: 22%;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffe49e 0%, #d4943a 100%);
+      box-shadow: 0 0 8px rgba(255, 214, 118, 0.95);
+    }
+
+    /* Preview Highlight on Hover for Stones That Will Flip */
+    .stone.will-flip {
+      outline: 2.5px solid rgba(255, 224, 130, 0.92);
+      outline-offset: 2px;
+      transform: scale(1.06);
+    }
+
+    /* Drop Animation for Newly Placed Stone */
+    .stone.drop-in {
+      animation: stoneDrop 0.34s cubic-bezier(0.18, 0.89, 0.32, 1.15) forwards;
+    }
+
+    /* 3D Chain-Reaction Flip Animation */
+    .stone.flipping {
+      animation: stoneFlip3D 0.52s cubic-bezier(0.34, 1.36, 0.64, 1) forwards;
+    }
+
+    @keyframes stoneDrop {
+      0% {
+        opacity: 0.4;
+        transform: translateY(-18px) scale(1.36);
+        box-shadow: 16px 24px 22px rgba(20, 12, 4, 0.32);
+      }
+      75% {
+        opacity: 1;
+        transform: translateY(1px) scale(0.97);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes stoneFlip3D {
+      0% {
+        transform: scale(1) rotateY(0deg);
+      }
+      45% {
+        transform: scale(1.22) translateY(-6px) rotateY(90deg);
+        box-shadow: 14px 20px 18px rgba(20, 12, 4, 0.42);
+      }
+      100% {
+        transform: scale(1) translateY(0) rotateY(180deg);
+      }
+    }
+
+    @keyframes zenPulse {
+      0%, 100% { transform: scale(0.92); opacity: 0.72; }
+      50% { transform: scale(1.18); opacity: 1; }
+    }
+
+    @keyframes spinHint {
+      to { transform: rotate(360deg); }
+    }
+
+    /* =========================================================
+       IMPACT RIPPLES, PARTICLES & COMBO BANNER
+       ========================================================= */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 8;
+    }
+
+    .impact-ripple {
+      position: absolute;
+      width: 12.5%;
+      height: 12.5%;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 232, 168, 0.88);
+      box-shadow: 0 0 12px rgba(244, 195, 98, 0.65);
+      transform: scale(0.4);
+      animation: rippleExpand 0.65s ease-out forwards;
+    }
+
+    @keyframes rippleExpand {
+      0% {
+        opacity: 0.95;
+        transform: scale(0.45);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.85);
+      }
+    }
+
+    .gold-spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff8d6, #e4a948);
+      box-shadow: 0 0 8px #f5c364;
+      animation: sparkFly 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sparkFly {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+      }
+    }
+
+    .combo-banner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      padding: 10px 26px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(32, 20, 10, 0.92), rgba(68, 44, 20, 0.94));
+      border: 1.5px solid var(--gold-accent);
+      color: #ffe9b8;
+      font-size: clamp(1rem, 2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 12;
+      white-space: nowrap;
+    }
+
+    .combo-banner.show {
+      animation: comboPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes comboPop {
+      0% { opacity: 0; transform: translate(-50%, -40%) scale(0.72); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+      80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+    }
+
+    /* =========================================================
+       BOTTOM STATUS BAR
+       ========================================================= */
+    .bottom-status-bar {
+      width: 100%;
+      max-width: calc(var(--board-size) + 44px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 9px 15px;
+      font-size: 0.88rem;
+    }
+
+    .status-message {
+      color: #fdf6e8;
+      font-weight: 600;
+    }
+
+    .hover-preview-badge {
+      flex-shrink: 0;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(228, 184, 106, 0.16);
+      border: 1px solid rgba(228, 184, 106, 0.35);
+      color: var(--gold-accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       RIGHT CONTROL TRAY
+       ========================================================= */
+    .control-tray {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: clamp(12px, 1.5vw, 18px);
+      box-shadow: 0 14px 34px rgba(15, 10, 5, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+    }
+
+    .tray-section {
+      background: rgba(255, 248, 235, 0.04);
+      border: 1px solid rgba(235, 208, 163, 0.14);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .tray-heading {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      color: var(--gold-accent);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .form-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .form-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(235, 208, 163, 0.28);
+      background: rgba(22, 15, 10, 0.75);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.84rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--gold-accent);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3c9b74, #287556);
+      border-color: rgba(140, 232, 192, 0.35);
+      box-shadow: 0 3px 10px rgba(40, 117, 86, 0.35);
+    }
+
+    .btn-secondary {
+      background: linear-gradient(135deg, #5c6f88, #415166);
+      border-color: rgba(185, 206, 232, 0.25);
+    }
+
+    .btn-wood {
+      background: linear-gradient(135deg, #7c5630, #5c3d1e);
+      border-color: rgba(235, 208, 163, 0.25);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #b54848, #8c3131);
+      border-color: rgba(245, 160, 160, 0.28);
+    }
+
+    /* Stats Box */
+    .stats-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--gold-accent);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .win-rate-pill {
+      background: rgba(99, 185, 149, 0.2);
+      color: #98e6c3;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    .stats-numbers {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    /* Move Log */
+    .move-log {
+      list-style: none;
+      max-height: 92px;
+      overflow-y: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding-top: 4px;
+    }
+
+    .move-log li {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .move-log li.black-move {
+      border-left: 3px solid #222;
+      color: #f4ebd9;
+    }
+
+    .move-log li.white-move {
+      border-left: 3px solid #f5efe2;
+      color: #fff;
+    }
+
+    /* =========================================================
+       MODAL (LEADERBOARD & RESULT)
+       ========================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 9, 5, 0.72);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #241911;
+      border: 1px solid var(--gold-accent);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(235, 208, 163, 0.2);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .modal-head h3 {
+      color: var(--gold-accent);
+      font-size: 1.1rem;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      font-size: 0.9rem;
+      line-height: 1.65;
+      color: #f7efe2;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .ranking-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+    }
+
+    .ranking-table th,
+    .ranking-table td {
+      padding: 7px 6px;
+      text-align: left;
+      border-bottom: 1px solid rgba(235, 208, 163, 0.14);
+    }
+
+    .ranking-table th {
+      color: var(--gold-accent);
+    }
+
+    .modal-foot {
+      margin-top: 14px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    /* =========================================================
+       ADAPTIVE VIEWPORT BREAKPOINTS
+       ========================================================= */
+    @media (max-width: 1024px) {
+      :root {
+        --board-size: min(76vw, 60vh, 520px);
+      }
+
+      .app-shell {
+        grid-template-columns: 1fr;
+        max-width: 680px;
+      }
+
+      .control-tray {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      :root {
+        --board-size: calc(100vw - 68px);
+      }
+
+      .tatami-room {
+        padding: 8px;
+      }
+
+      .hinoki-board-frame {
+        padding: 16px;
+      }
+
+      .top-hud {
+        padding: 8px 10px;
+      }
+
+      .score-cards {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .player-card {
+        flex: 1;
+        padding: 6px 8px;
+      }
+
+      .beri-left { left: 2%; }
+      .beri-right { right: 2%; }
+    }
+  </style>
+</head>
+<body class="lighting-morning">
+  <!-- SVG Procedural Textures for Natural Hinoki Wood & Tatami Weave -->
+  <svg class="svg-defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="hinoki-grain" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.011 0.16" numOctaves="4" seed="14" result="noise" />
+        <feColorMatrix type="matrix" values="
+          0.35 0 0 0 0.72
+          0.24 0 0 0 0.51
+          0.11 0 0 0 0.27
+          0    0 0 0.24 0" in="noise" result="grainTint" />
+        <feBlend mode="multiply" in="SourceGraphic" in2="grainTint" />
+      </filter>
+      <filter id="tatami-weave" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04 0.55" numOctaves="3" seed="7" result="straw" />
+        <feColorMatrix type="matrix" values="
+          0.22 0 0 0 0.48
+          0.25 0 0 0 0.52
+          0.14 0 0 0 0.34
+          0    0 0 0.28 0" in="straw" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- Tatami & Shoji Natural Window Lighting Environment -->
+  <div class="tatami-room">
+    <div class="tatami-texture"></div>
+    <div class="tatami-beri beri-left"></div>
+    <div class="tatami-beri beri-right"></div>
+    <div class="shoji-sunlight"></div>
+    <div class="ambient-vignette"></div>
+
+    <main class="app-shell">
+      <!-- Left / Center: Hinoki Wood Board Stage -->
+      <section class="board-stage" aria-label="檜木黑白棋盤區">
+        <!-- Top Compact Status Ribbon -->
+        <header class="top-hud">
+          <div class="brand-badge">
+            <span class="jp-crest">碁</span>
+            <div>
+              <h1>1142938 HW07</h1>
+              <p class="subtitle">檜木雅韻黑白棋 · HINOKI &amp; TATAMI OTHELLO</p>
+            </div>
+          </div>
+
+          <div class="score-cards">
+            <div class="player-card active" id="card-black">
+              <div class="stone-icon slate-mini"></div>
+              <div class="player-meta">
+                <span class="player-role" id="label-black-name">玩家（黑・那智黑石）</span>
+                <strong class="player-score" id="score-black">2</strong>
+              </div>
+              <span class="turn-pill">執子中</span>
+            </div>
+
+            <div class="versus-divider">對弈</div>
+
+            <div class="player-card" id="card-white">
+              <div class="stone-icon shell-mini"></div>
+              <div class="player-meta">
+                <span class="player-role" id="label-white-name">電腦（白・蛤碁石）</span>
+                <strong class="player-score" id="score-white">2</strong>
+              </div>
+              <span class="turn-pill">執子中</span>
+            </div>
+          </div>
+        </header>
+
+        <!-- Blitz Timer Progress Bar (Shown when Blitz mode enabled) -->
+        <div class="blitz-bar-wrap hidden" id="blitz-bar-wrap">
+          <div class="blitz-bar-label">
+            <span>線香計時（快棋模式）</span>
+            <strong id="blitz-seconds">15.0s</strong>
+          </div>
+          <div class="blitz-track">
+            <div class="blitz-fill" id="blitz-fill"></div>
+          </div>
+        </div>
+
+        <!-- Luxury Hinoki Board Frame -->
+        <div class="board-perspective-wrap">
+          <div class="hinoki-board-frame" id="board-frame">
+            <div class="hinoki-wood-surface"></div>
+            <div class="hinoki-inner-bevel">
+              <!-- Coordinate Labels -->
+              <div class="coords-top" aria-hidden="true">
+                <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span><span>G</span><span>H</span>
+              </div>
+              <div class="coords-left" aria-hidden="true">
+                <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span>
+              </div>
+
+              <!-- 8x8 Engraved Grid -->
+              <div class="othello-grid" id="othello-grid" role="grid" aria-label="8x8 黑白棋盤"></div>
+
+              <!-- Dynamic Particle & Combo Overlay -->
+              <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+              <div class="combo-banner" id="combo-banner" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Turn Commentary & Flip Preview Bar -->
+        <footer class="bottom-status-bar">
+          <div class="status-message" id="status-text">新對局開始，你執那智黑石先手，請點選發光落子點。</div>
+          <div class="hover-preview-badge" id="hover-badge">可翻轉：—</div>
+        </footer>
+      </section>
+
+      <!-- Right / Bottom: Carved Hinoki Control Tray -->
+      <aside class="control-tray" aria-label="對局控制與戰績面板">
+        <div class="tray-section">
+          <h2 class="tray-heading">對弈設定</h2>
+          <div class="form-row">
+            <label for="player-name">玩家名稱</label>
+            <input type="text" id="player-name" maxlength="18" value="玩家" placeholder="輸入棋士名稱" />
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="game-mode">對戰模式</label>
+              <select id="game-mode">
+                <option value="pve" selected>人機對弈 (PvE)</option>
+                <option value="pvp">雙人同機 (2P)</option>
+              </select>
+            </div>
+
+            <div class="form-row" id="difficulty-wrap">
+              <label for="ai-difficulty">電腦棋力</label>
+              <select id="ai-difficulty">
+                <option value="low">初段 · 隨機落子</option>
+                <option value="medium">三段 · 貪婪機動力</option>
+                <option value="high" selected>名人 · Alpha-Beta</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <label for="board-variant">棋局變化</label>
+              <select id="board-variant">
+                <option value="classic" selected>經典標準開局</option>
+                <option value="parallel">平行陣型開局</option>
+                <option value="random">隨機八手變體</option>
+                <option value="zen-stones">枯山水障礙石</option>
+              </select>
+            </div>
+
+            <div class="form-row">
+              <label for="blitz-toggle">快棋節奏</label>
+              <select id="blitz-toggle">
+                <option value="off" selected>長考無限制</option>
+                <option value="15">15 秒快棋戰</option>
+                <option value="10">10 秒超快棋</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="tray-section">
+          <h2 class="tray-heading">對局操作</h2>
+          <div class="action-grid">
+            <button type="button" class="btn btn-primary" id="btn-new">新對局</button>
+            <button type="button" class="btn btn-secondary" id="btn-undo">悔棋</button>
+            <button type="button" class="btn btn-secondary" id="btn-hint">落子提示</button>
+            <button type="button" class="btn btn-danger" id="btn-resign">投降認輸</button>
+          </div>
+        </div>
+
+        <div class="tray-section">
+          <h2 class="tray-heading">雅韻與環境</h2>
+          <div class="action-grid">
+            <button type="button" class="btn btn-wood" id="btn-sfx">落子音效：開</button>
+            <button type="button" class="btn btn-wood" id="btn-bgm">和風雅樂：關</button>
+            <button type="button" class="btn btn-wood" id="btn-lighting">光影：障子晨光</button>
+            <button type="button" class="btn btn-wood" id="btn-ranking">本機戰績榜</button>
+          </div>
+        </div>
+
+        <!-- Player Personal Record Card -->
+        <div class="tray-section stats-box">
+          <div class="stats-header">
+            <span>本機棋士戰績</span>
+            <span class="win-rate-pill" id="stat-winrate">勝率 0.0%</span>
+          </div>
+          <div class="stats-numbers" id="stat-summary">0 勝 · 0 敗 · 0 和</div>
+        </div>
+
+        <!-- Move History Log -->
+        <div class="tray-section history-box">
+          <div class="stats-header">
+            <span>棋譜手順紀錄</span>
+            <span id="move-count-label">第 0 手</span>
+          </div>
+          <ol class="move-log" id="move-log"></ol>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Leaderboard & Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">本機棋士戰績榜</h3>
+        <button type="button" class="modal-close" id="btn-modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-primary" id="btn-modal-confirm">確定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CORE OTHELLO / REVERSI GAME LOGIC
+    // =========================================================================
+    const Disc = {
+      Empty: 0,
+      Black: 1,
+      White: 2,
+      Blocked: 3 // Karesansui Zen Obstacle Stone
+    };
+
+    const DX = [-1, 0, 1, -1, 1, -1, 0, 1];
+    const DY = [-1, -1, -1, 0, 0, 1, 1, 1];
+
+    class ReversiGameLogic {
+      constructor() {
+        this.board = this.createEmptyBoard();
+        this.currentPlayer = Disc.Black;
+        this.variant = 'classic';
+        this.reset('classic');
+      }
+
+      createEmptyBoard() {
+        return Array.from({ length: 8 }, () => Array(8).fill(Disc.Empty));
+      }
+
+      static opponent(player) {
+        return player === Disc.Black ? Disc.White : Disc.Black;
+      }
+
+      static cloneBoard(board) {
+        return board.map(row => row.slice());
+      }
+
+      reset(variant = 'classic') {
+        this.variant = variant;
+        this.board = this.createEmptyBoard();
+        this.currentPlayer = Disc.Black;
+
+        if (variant === 'parallel') {
+          // Parallel Opening variation
+          this.board[3][3] = Disc.Black;
+          this.board[3][4] = Disc.Black;
+          this.board[4][3] = Disc.White;
+          this.board[4][4] = Disc.White;
+        } else if (variant === 'zen-stones') {
+          // Standard center + 4 symmetrical Karesansui Zen obstacle stones at C3, F3, C6, F6
+          this.board[3][3] = Disc.White;
+          this.board[4][4] = Disc.White;
+          this.board[3][4] = Disc.Black;
+          this.board[4][3] = Disc.Black;
+          this.board[2][2] = Disc.Blocked;
+          this.board[5][2] = Disc.Blocked;
+          this.board[2][5] = Disc.Blocked;
+          this.board[5][5] = Disc.Blocked;
+        } else if (variant === 'random') {
+          // Standard center + 6 random valid opening plies for varied midgame starts
+          this.board[3][3] = Disc.White;
+          this.board[4][4] = Disc.White;
+          this.board[3][4] = Disc.Black;
+          this.board[4][3] = Disc.Black;
+          for (let i = 0; i < 6; i++) {
+            const moves = this.getValidMoves(this.currentPlayer);
+            if (moves.length === 0) break;
+            const pick = moves[Math.floor(Math.random() * moves.length)];
+            this.makeMove(pick.x, pick.y);
+          }
+          this.currentPlayer = Disc.Black;
+          if (this.getValidMoves(Disc.Black).length === 0) {
+            this.currentPlayer = Disc.White;
+          }
+        } else {
+          // Classic Othello Opening
+          this.board[3][3] = Disc.White;
+          this.board[4][4] = Disc.White;
+          this.board[3][4] = Disc.Black;
+          this.board[4][3] = Disc.Black;
+        }
+      }
+
+      capture() {
+        return {
+          board: ReversiGameLogic.cloneBoard(this.board),
+          player: this.currentPlayer
+        };
+      }
+
+      restore(state) {
+        this.board = ReversiGameLogic.cloneBoard(state.board);
+        this.currentPlayer = state.player;
+      }
+
+      setCurrentPlayer(player) {
+        this.currentPlayer = player;
+      }
+
+      static getFlips(board, x, y, player) {
+        const all = [];
+        if (x < 0 || x > 7 || y < 0 || y > 7 || board[y][x] !== Disc.Empty) {
+          return all;
+        }
+        const enemy = ReversiGameLogic.opponent(player);
+        for (let d = 0; d < 8; d++) {
+          let a = x + DX[d];
+          let c = y + DY[d];
+          const line = [];
+          while (a >= 0 && a < 8 && c >= 0 && c < 8 && board[c][a] === enemy) {
+            line.push({ x: a, y: c });
+            a += DX[d];
+            c += DY[d];
+          }
+          if (line.length > 0 && a >= 0 && a < 8 && c >= 0 && c < 8 && board[c][a] === player) {
+            all.push(...line);
+          }
+        }
+        return all;
+      }
+
+      static getValidMovesForBoard(board, player) {
+        const moves = [];
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            if (board[y][x] === Disc.Empty) {
+              const flips = ReversiGameLogic.getFlips(board, x, y, player);
+              if (flips.length > 0) {
+                moves.push({ x, y, flips });
+              }
+            }
+          }
+        }
+        return moves;
+      }
+
+      getValidMoves(player = this.currentPlayer) {
+        return ReversiGameLogic.getValidMovesForBoard(this.board, player);
+      }
+
+      makeMove(x, y) {
+        const flips = ReversiGameLogic.getFlips(this.board, x, y, this.currentPlayer);
+        if (flips.length === 0) return null;
+
+        const placedBy = this.currentPlayer;
+        this.board[y][x] = placedBy;
+        for (const q of flips) {
+          this.board[q.y][q.x] = placedBy;
+        }
+        this.currentPlayer = ReversiGameLogic.opponent(this.currentPlayer);
+        return { x, y, player: placedBy, flips };
+      }
+
+      static simulate(board, move, player) {
+        const next = ReversiGameLogic.cloneBoard(board);
+        const flips = ReversiGameLogic.getFlips(next, move.x, move.y, player);
+        next[move.y][move.x] = player;
+        for (const q of flips) {
+          next[q.y][q.x] = player;
+        }
+        return next;
+      }
+
+      count(player) {
+        let n = 0;
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            if (this.board[y][x] === player) n++;
+          }
+        }
+        return n;
+      }
+
+      get isGameOver() {
+        return this.getValidMoves(Disc.Black).length === 0 &&
+               this.getValidMoves(Disc.White).length === 0;
+      }
+    }
+
+    // =========================================================================
+    // 2. REVERSI AI ENGINE (LOW / MEDIUM / HIGH DEPTH-5 ALPHA-BETA PRUNING)
+    // =========================================================================
+    const POSITION_WEIGHTS = [
+      [120, -25, 20,  5,  5, 20, -25, 120],
+      [-25, -45, -5, -5, -5, -5, -45, -25],
+      [ 20,  -5, 15,  3,  3, 15,  -5,  20],
+      [  5,  -5,  3,  3,  3,  3,  -5,   5],
+      [  5,  -5,  3,  3,  3,  3,  -5,   5],
+      [ 20,  -5, 15,  3,  3, 15,  -5,  20],
+      [-25, -45, -5, -5, -5, -5, -45, -25],
+      [120, -25, 20,  5,  5, 20, -25, 120]
+    ];
+
+    class ReversiAi {
+      chooseMove(board, player, difficulty = 'high') {
+        const moves = ReversiGameLogic.getValidMovesForBoard(board, player);
+        if (moves.length === 0) return null;
+
+        if (difficulty === 'low') {
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        if (difficulty === 'medium') {
+          let bestMove = moves[0];
+          let bestScore = -Infinity;
+          const opp = ReversiGameLogic.opponent(player);
+          for (const m of moves) {
+            const next = ReversiGameLogic.simulate(board, m, player);
+            const oppMoves = ReversiGameLogic.getValidMovesForBoard(next, opp).length;
+            const score = POSITION_WEIGHTS[m.y][m.x] - oppMoves * 3;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = m;
+            }
+          }
+          return bestMove;
+        }
+
+        // High: Alpha-Beta Pruning Search (depth 5 total plies)
+        let bestMove = moves[0];
+        let bestScore = -Infinity;
+        const opp = ReversiGameLogic.opponent(player);
+        for (const m of moves) {
+          const next = ReversiGameLogic.simulate(board, m, player);
+          const score = this.alphaBeta(next, opp, player, 4, -1e9, 1e9);
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = m;
+          }
+        }
+        return bestMove;
+      }
+
+      alphaBeta(board, turn, aiPlayer, depth, alpha, beta) {
+        const moves = ReversiGameLogic.getValidMovesForBoard(board, turn);
+        if (depth === 0 || moves.length === 0) {
+          return this.evaluate(board, aiPlayer);
+        }
+
+        const opp = ReversiGameLogic.opponent(turn);
+        if (turn === aiPlayer) {
+          let v = -1e9;
+          for (const m of moves) {
+            v = Math.max(v, this.alphaBeta(ReversiGameLogic.simulate(board, m, turn), opp, aiPlayer, depth - 1, alpha, beta));
+            alpha = Math.max(alpha, v);
+            if (alpha >= beta) break;
+          }
+          return v;
+        } else {
+          let v = 1e9;
+          for (const m of moves) {
+            v = Math.min(v, this.alphaBeta(ReversiGameLogic.simulate(board, m, turn), opp, aiPlayer, depth - 1, alpha, beta));
+            beta = Math.min(beta, v);
+            if (alpha >= beta) break;
+          }
+          return v;
+        }
+      }
+
+      evaluate(board, aiPlayer) {
+        let score = 0;
+        const enemy = ReversiGameLogic.opponent(aiPlayer);
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            if (board[y][x] === aiPlayer) score += POSITION_WEIGHTS[y][x] * 4;
+            else if (board[y][x] === enemy) score -= POSITION_WEIGHTS[y][x] * 4;
+          }
+        }
+        const myMoves = ReversiGameLogic.getValidMovesForBoard(board, aiPlayer).length;
+        const oppMoves = ReversiGameLogic.getValidMovesForBoard(board, enemy).length;
+        return score + (myMoves - oppMoves) * 10;
+      }
+    }
+
+    // =========================================================================
+    // 3. LOCAL STORAGE PLAYER STATISTICS STORE
+    // =========================================================================
+    class PlayerStatsStore {
+      constructor(storageKey = 'mid1142938_hinoki_othello_stats_v1') {
+        this.storageKey = storageKey;
+        this.records = this.load();
+      }
+
+      static normalizeName(name) {
+        const clean = (name || '').trim();
+        return clean.length === 0 ? '玩家' : clean.slice(0, 18);
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.storageKey);
+          return raw ? JSON.parse(raw) : [];
+        } catch {
+          return [];
+        }
+      }
+
+      save() {
+        try {
+          localStorage.setItem(this.storageKey, JSON.stringify(this.records));
+        } catch {
+          // Ignore quota errors in private browsing
+        }
+      }
+
+      getRecord(name) {
+        const normalized = PlayerStatsStore.normalizeName(name);
+        const found = this.records.find(r => r.name.toLowerCase() === normalized.toLowerCase());
+        if (found) return found;
+        return { name: normalized, wins: 0, losses: 0, draws: 0 };
+      }
+
+      addResult(name, result) {
+        const normalized = PlayerStatsStore.normalizeName(name);
+        let rec = this.records.find(r => r.name.toLowerCase() === normalized.toLowerCase());
+        if (!rec) {
+          rec = { name: normalized, wins: 0, losses: 0, draws: 0 };
+          this.records.push(rec);
+        }
+        if (result > 0) rec.wins++;
+        else if (result < 0) rec.losses++;
+        else rec.draws++;
+        this.save();
+      }
+
+      getWinRate(rec) {
+        const games = rec.wins + rec.losses + rec.draws;
+        return games === 0 ? 0 : (rec.wins * 100) / games;
+      }
+
+      getRanking() {
+        return [...this.records].sort((a, b) => {
+          if (b.wins !== a.wins) return b.wins - a.wins;
+          return this.getWinRate(b) - this.getWinRate(a);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. WEB AUDIO API ZEN SOUND ENGINE (STONE-ON-HINOKI CLACK & KOTO SYNTH)
+    // =========================================================================
+    class ZenAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.sfxEnabled = true;
+        this.bgmEnabled = false;
+        this.synthTimer = null;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playStoneClack(pitchMultiplier = 1.0) {
+        if (!this.sfxEnabled) return;
+        this.ensureContext();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+
+        // 1. High-frequency stone transient click
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1450 * pitchMultiplier, now);
+        osc.frequency.exponentialRampToValueAtTime(290 * pitchMultiplier, now + 0.045);
+
+        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+
+        // 2. Warm hollow hinoki wood body resonance
+        const woodOsc = this.ctx.createOscillator();
+        const woodGain = this.ctx.createGain();
+        woodOsc.type = 'sine';
+        woodOsc.frequency.setValueAtTime(240 * pitchMultiplier, now);
+        woodOsc.frequency.exponentialRampToValueAtTime(115, now + 0.09);
+
+        woodGain.gain.setValueAtTime(0.24, now);
+        woodGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+
+        woodOsc.connect(woodGain);
+        woodGain.connect(this.ctx.destination);
+        woodOsc.start(now);
+        woodOsc.stop(now + 0.11);
+      }
+
+      playFlipSound(count = 0) {
+        if (!this.sfxEnabled) return;
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            const pitch = 1.06 + Math.min(i * 0.035, 0.35);
+            this.playStoneClack(pitch);
+          }, (i + 1) * 75);
+        }
+      }
+
+      toggleBgm() {
+        this.bgmEnabled = !this.bgmEnabled;
+        if (this.bgmEnabled) {
+          this.startKotoSynth();
+        } else {
+          this.stopBgm();
+        }
+        return this.bgmEnabled;
+      }
+
+      startKotoSynth() {
+        this.ensureContext();
+        if (!this.ctx || this.synthTimer) return;
+        // Japanese Hirajoshi pentatonic scale frequencies (D4, Eb4, G4, A4, Bb4, D5)
+        const scale = [293.66, 311.13, 392.00, 440.00, 466.16, 587.33];
+        const pluck = () => {
+          if (!this.bgmEnabled || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const freq = scale[Math.floor(Math.random() * scale.length)];
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.4);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 2.5);
+        };
+        pluck();
+        this.synthTimer = setInterval(pluck, 2200);
+      }
+
+      stopBgm() {
+        if (this.synthTimer) {
+          clearInterval(this.synthTimer);
+          this.synthTimer = null;
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MAIN UI & INTERACTIVE ANIMATION CONTROLLER
+    // =========================================================================
+    (() => {
+      const game = new ReversiGameLogic();
+      const ai = new ReversiAi();
+      const stats = new PlayerStatsStore();
+      const audio = new ZenAudioEngine();
+
+      // DOM References
+      const gridEl = document.getElementById('othello-grid');
+      const fxLayer = document.getElementById('fx-layer');
+      const comboBanner = document.getElementById('combo-banner');
+      const statusText = document.getElementById('status-text');
+      const hoverBadge = document.getElementById('hover-badge');
+      const scoreBlackEl = document.getElementById('score-black');
+      const scoreWhiteEl = document.getElementById('score-white');
+      const cardBlack = document.getElementById('card-black');
+      const cardWhite = document.getElementById('card-white');
+      const labelBlackName = document.getElementById('label-black-name');
+      const labelWhiteName = document.getElementById('label-white-name');
+      const statSummaryEl = document.getElementById('stat-summary');
+      const statWinrateEl = document.getElementById('stat-winrate');
+      const moveLogEl = document.getElementById('move-log');
+      const moveCountLabel = document.getElementById('move-count-label');
+
+      // Inputs & Controls
+      const nameInput = document.getElementById('player-name');
+      const modeSelect = document.getElementById('game-mode');
+      const diffSelect = document.getElementById('ai-difficulty');
+      const diffWrap = document.getElementById('difficulty-wrap');
+      const variantSelect = document.getElementById('board-variant');
+      const blitzSelect = document.getElementById('blitz-toggle');
+      const blitzBarWrap = document.getElementById('blitz-bar-wrap');
+      const blitzSecondsEl = document.getElementById('blitz-seconds');
+      const blitzFillEl = document.getElementById('blitz-fill');
+
+      // State
+      let history = [];
+      let moveHistoryLog = [];
+      let lastMove = null;
+      let hintCoord = null;
+      let ended = false;
+      let thinking = false;
+      let recorded = false;
+      let aiTimeout = null;
+      let blitzInterval = null;
+      let blitzRemaining = 0;
+      let lightingMode = 'morning';
+
+      const HOSHI_POINTS = new Set(['2,2', '5,2', '2,5', '5,5']);
+      const CORNERS = new Set(['0,0', '7,0', '0,7', '7,7']);
+
+      function getPlayerName() {
+        return PlayerStatsStore.normalizeName(nameInput.value);
+      }
+
+      function coordToAlgebraic(x, y) {
+        return String.fromCharCode(65 + x) + (y + 1);
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        })[m]);
+      }
+
+      function buildGridCells() {
+        gridEl.innerHTML = '';
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.dataset.x = x;
+            cell.dataset.y = y;
+            cell.setAttribute('role', 'gridcell');
+            cell.setAttribute('aria-label', `${coordToAlgebraic(x, y)}`);
+            if (HOSHI_POINTS.has(`${x},${y}`)) {
+              cell.classList.add('hoshi');
+            }
+            cell.addEventListener('click', () => onCellClick(x, y));
+            cell.addEventListener('mouseenter', () => onCellHover(x, y));
+            cell.addEventListener('mouseleave', clearHoverPreview);
+            gridEl.appendChild(cell);
+          }
+        }
+      }
+
+      function getCellEl(x, y) {
+        return gridEl.children[y * 8 + x];
+      }
+
+      function renderBoard(animationInfo = null) {
+        const isHumanTurn = !ended && !thinking &&
+          (modeSelect.value === 'pvp' || game.currentPlayer === Disc.Black);
+        const validMoves = isHumanTurn ? game.getValidMoves(game.currentPlayer) : [];
+        const validMap = new Map(validMoves.map(m => [`${m.x},${m.y}`, m]));
+        const flipMap = new Map();
+
+        if (animationInfo && animationInfo.flips) {
+          animationInfo.flips.forEach((f, idx) => {
+            const dist = Math.hypot(f.x - animationInfo.x, f.y - animationInfo.y);
+            flipMap.set(`${f.x},${f.y}`, { idx, dist });
+          });
+        }
+
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const cell = getCellEl(x, y);
+            const key = `${x},${y}`;
+            const disc = game.board[y][x];
+            cell.innerHTML = '';
+            cell.classList.remove('valid-move', 'hint-cell');
+
+            if (hintCoord && hintCoord.x === x && hintCoord.y === y) {
+              cell.classList.add('hint-cell');
+            }
+
+            if (disc !== Disc.Empty) {
+              const stone = document.createElement('div');
+              stone.className = 'stone ' + (
+                disc === Disc.Black ? 'black' :
+                disc === Disc.White ? 'white' : 'zen-block'
+              );
+
+              if (lastMove && lastMove.x === x && lastMove.y === y) {
+                stone.classList.add('last-move');
+              }
+
+              if (animationInfo && animationInfo.x === x && animationInfo.y === y) {
+                stone.classList.add('drop-in');
+              } else if (flipMap.has(key)) {
+                const info = flipMap.get(key);
+                stone.classList.add('flipping');
+                stone.style.animationDelay = `${Math.round(info.dist * 75)}ms`;
+              }
+
+              cell.appendChild(stone);
+            } else if (validMap.has(key)) {
+              cell.classList.add('valid-move');
+              const dot = document.createElement('div');
+              dot.className = 'valid-dot';
+              cell.appendChild(dot);
+            }
+          }
+        }
+
+        updateHud();
+      }
+
+      function onCellHover(x, y) {
+        if (ended || thinking) return;
+        if (modeSelect.value === 'pve' && game.currentPlayer !== Disc.Black) return;
+        const flips = ReversiGameLogic.getFlips(game.board, x, y, game.currentPlayer);
+        if (flips.length === 0) {
+          hoverBadge.textContent = '可翻轉：—';
+          return;
+        }
+        hoverBadge.textContent = `${coordToAlgebraic(x, y)} · 可翻轉 ${flips.length} 子`;
+        for (const f of flips) {
+          const stone = getCellEl(f.x, f.y).querySelector('.stone');
+          if (stone) stone.classList.add('will-flip');
+        }
+      }
+
+      function clearHoverPreview() {
+        hoverBadge.textContent = '可翻轉：—';
+        gridEl.querySelectorAll('.stone.will-flip').forEach(el => el.classList.remove('will-flip'));
+      }
+
+      function triggerPlacementEffects(move) {
+        audio.playStoneClack(1.0);
+        if (move.flips.length > 0) {
+          audio.playFlipSound(Math.min(move.flips.length, 6));
+        }
+
+        // Impact ripple ring on placed cell
+        const ripple = document.createElement('div');
+        ripple.className = 'impact-ripple';
+        ripple.style.left = `${move.x * 12.5}%`;
+        ripple.style.top = `${move.y * 12.5}%`;
+        fxLayer.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 700);
+
+        // Golden sparks for corners or combos >= 4
+        const isCorner = CORNERS.has(`${move.x},${move.y}`);
+        if (isCorner || move.flips.length >= 4) {
+          const cx = (move.x + 0.5) * 12.5;
+          const cy = (move.y + 0.5) * 12.5;
+          for (let i = 0; i < 14; i++) {
+            const spark = document.createElement('div');
+            spark.className = 'gold-spark';
+            const angle = (Math.PI * 2 * i) / 14;
+            const dist = 36 + Math.random() * 44;
+            spark.style.left = `${cx}%`;
+            spark.style.top = `${cy}%`;
+            spark.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+            spark.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+            fxLayer.appendChild(spark);
+            setTimeout(() => spark.remove(), 800);
+          }
+        }
+
+        // Combo / Corner Callout Banner
+        let callout = '';
+        if (isCorner && move.flips.length >= 4) {
+          callout = `角位制霸・${move.flips.length}連翻轉！`;
+        } else if (isCorner) {
+          callout = '角位制霸・穩固基石！';
+        } else if (move.flips.length >= 6) {
+          callout = `神之一手・${move.flips.length}連大逆轉！`;
+        } else if (move.flips.length >= 4) {
+          callout = `妙手連環・${move.flips.length}連翻轉！`;
+        }
+
+        if (callout) {
+          comboBanner.textContent = callout;
+          comboBanner.classList.remove('show');
+          void comboBanner.offsetWidth;
+          comboBanner.classList.add('show');
+        }
+      }
+
+      function appendMoveLog(move) {
+        moveHistoryLog.push(move);
+        moveCountLabel.textContent = `第 ${moveHistoryLog.length} 手`;
+        const li = document.createElement('li');
+        li.className = move.player === Disc.Black ? 'black-move' : 'white-move';
+        const side = move.player === Disc.Black ? '●' : '○';
+        li.textContent = `${moveHistoryLog.length}. ${side}${coordToAlgebraic(move.x, move.y)} (+${move.flips.length})`;
+        moveLogEl.appendChild(li);
+        moveLogEl.scrollTop = moveLogEl.scrollHeight;
+      }
+
+      function onCellClick(x, y) {
+        if (ended || thinking) return;
+        if (modeSelect.value === 'pve' && game.currentPlayer !== Disc.Black) return;
+
+        const snapshot = game.capture();
+        const move = game.makeMove(x, y);
+        if (!move) return;
+
+        history.push({ state: snapshot, lastMove, logLen: moveHistoryLog.length });
+        lastMove = { x, y };
+        hintCoord = null;
+        clearHoverPreview();
+        renderBoard(move);
+        triggerPlacementEffects(move);
+        appendMoveLog(move);
+        resolveTurn();
+      }
+
+      function resolveTurn() {
+        stopBlitzTimer();
+        if (game.isGameOver) {
+          finishGame();
+          return;
+        }
+
+        const nextMoves = game.getValidMoves(game.currentPlayer);
+        if (nextMoves.length === 0) {
+          const skipped = game.currentPlayer === Disc.Black ? '黑方' : '白方';
+          game.setCurrentPlayer(ReversiGameLogic.opponent(game.currentPlayer));
+          renderBoard();
+          statusText.textContent = `${skipped}無合法落子點，自動過手（Pass），繼續對弈！`;
+        }
+
+        if (modeSelect.value === 'pve' && game.currentPlayer === Disc.White) {
+          thinking = true;
+          updateHud();
+          statusText.textContent = '白方（電腦）正在推演棋局…';
+          aiTimeout = setTimeout(() => {
+            const pick = ai.chooseMove(game.board, Disc.White, diffSelect.value);
+            if (pick) {
+              history.push({ state: game.capture(), lastMove, logLen: moveHistoryLog.length });
+              const aiMove = game.makeMove(pick.x, pick.y);
+              lastMove = { x: pick.x, y: pick.y };
+              thinking = false;
+              renderBoard(aiMove);
+              triggerPlacementEffects(aiMove);
+              appendMoveLog(aiMove);
+              resolveTurn();
+            } else {
+              thinking = false;
+              resolveTurn();
+            }
+          }, 540);
+        } else {
+          thinking = false;
+          const who = game.currentPlayer === Disc.Black
+            ? `${getPlayerName()}（黑・那智黑石）`
+            : (modeSelect.value === 'pvp' ? '白方玩家（白・蛤碁石）' : '電腦（白）');
+          statusText.textContent = `輪到 ${who} 落子。`;
+          renderBoard();
+          startBlitzTimer();
+        }
+      }
+
+      function startBlitzTimer() {
+        stopBlitzTimer();
+        const limit = parseInt(blitzSelect.value, 10);
+        if (!limit || ended || thinking) {
+          blitzBarWrap.classList.add('hidden');
+          return;
+        }
+        blitzBarWrap.classList.remove('hidden');
+        blitzRemaining = limit;
+        blitzSecondsEl.textContent = `${blitzRemaining.toFixed(1)}s`;
+        blitzFillEl.style.width = '100%';
+
+        blitzInterval = setInterval(() => {
+          blitzRemaining = Math.max(0, blitzRemaining - 0.1);
+          blitzSecondsEl.textContent = `${blitzRemaining.toFixed(1)}s`;
+          blitzFillEl.style.width = `${(blitzRemaining / limit) * 100}%`;
+          if (blitzRemaining <= 0) {
+            stopBlitzTimer();
+            const moves = game.getValidMoves(game.currentPlayer);
+            if (moves.length > 0 && !ended && !thinking) {
+              const autoPick = moves[Math.floor(Math.random() * moves.length)];
+              statusText.textContent = '線香燃盡，系統自動代為落子！';
+              onCellClick(autoPick.x, autoPick.y);
+            }
+          }
+        }, 100);
+      }
+
+      function stopBlitzTimer() {
+        if (blitzInterval) {
+          clearInterval(blitzInterval);
+          blitzInterval = null;
+        }
+      }
+
+      function finishGame() {
+        ended = true;
+        stopBlitzTimer();
+        const b = game.count(Disc.Black);
+        const w = game.count(Disc.White);
+        const result = b > w ? 1 : (b < w ? -1 : 0);
+
+        if (modeSelect.value === 'pve' && !recorded) {
+          stats.addResult(getPlayerName(), result);
+          recorded = true;
+        }
+
+        updateHud();
+        const headline = result > 0
+          ? `🎉 ${escapeHtml(getPlayerName())}（黑石）獲勝！`
+          : result < 0
+          ? (modeSelect.value === 'pvp' ? '🎉 白方（蛤碁石）獲勝！' : '電腦（白石）獲勝！')
+          : '🤝 勢均力敵，雙方平手！';
+
+        statusText.textContent = `終局結算：黑 ${b} 子 vs 白 ${w} 子 — ${headline.replace(/<[^>]*>/g, '')}`;
+        openModal('終局結算', `
+          <p style="font-size:1.1rem;font-weight:800;color:#ffe4a3;margin-bottom:8px;">${headline}</p>
+          <p>最終棋子數：<strong>那智黑石 ${b} 子</strong> ： <strong>蛤碁石 ${w} 子</strong></p>
+          <p style="margin-top:6px;color:#d5c4a8;font-size:0.84rem;">總手數：${moveHistoryLog.length} 手 · 棋局模式：${variantSelect.options[variantSelect.selectedIndex].text}</p>
+        `);
+      }
+
+      function updateHud() {
+        const pName = getPlayerName();
+        labelBlackName.textContent = `${pName}（黑・那智黑石）`;
+        labelWhiteName.textContent = modeSelect.value === 'pvp'
+          ? '白方玩家（白・蛤碁石）'
+          : '電腦（白・蛤碁石）';
+
+        scoreBlackEl.textContent = game.count(Disc.Black);
+        scoreWhiteEl.textContent = game.count(Disc.White);
+
+        cardBlack.classList.toggle('active', !ended && game.currentPlayer === Disc.Black);
+        cardWhite.classList.toggle('active', !ended && game.currentPlayer === Disc.White);
+
+        const rec = stats.getRecord(pName);
+        const rate = stats.getWinRate(rec);
+        statSummaryEl.textContent = `${rec.wins} 勝 · ${rec.losses} 敗 · ${rec.draws} 和`;
+        statWinrateEl.textContent = `勝率 ${rate.toFixed(1)}%`;
+      }
+
+      function startNewGame() {
+        clearTimeout(aiTimeout);
+        stopBlitzTimer();
+        game.reset(variantSelect.value);
+        history = [];
+        moveHistoryLog = [];
+        moveLogEl.innerHTML = '';
+        moveCountLabel.textContent = '第 0 手';
+        lastMove = null;
+        hintCoord = null;
+        ended = false;
+        thinking = false;
+        recorded = false;
+        renderBoard();
+        statusText.textContent = `新對局開始（${variantSelect.options[variantSelect.selectedIndex].text}），黑方先手。`;
+        startBlitzTimer();
+      }
+
+      function undoMove() {
+        if (recorded || ended) {
+          statusText.textContent = '已結算對局無法悔棋，請點選「新對局」。';
+          return;
+        }
+        if (history.length === 0) return;
+        clearTimeout(aiTimeout);
+        thinking = false;
+
+        let entry = history.pop();
+        game.restore(entry.state);
+        lastMove = entry.lastMove;
+        if (modeSelect.value === 'pve' && game.currentPlayer === Disc.White && history.length > 0) {
+          entry = history.pop();
+          game.restore(entry.state);
+          lastMove = entry.lastMove;
+        }
+
+        moveHistoryLog = moveHistoryLog.slice(0, entry.logLen);
+        moveLogEl.innerHTML = '';
+        moveHistoryLog.forEach((m, idx) => {
+          const li = document.createElement('li');
+          li.className = m.player === Disc.Black ? 'black-move' : 'white-move';
+          const side = m.player === Disc.Black ? '●' : '○';
+          li.textContent = `${idx + 1}. ${side}${coordToAlgebraic(m.x, m.y)} (+${m.flips.length})`;
+          moveLogEl.appendChild(li);
+        });
+        moveCountLabel.textContent = `第 ${moveHistoryLog.length} 手`;
+
+        hintCoord = null;
+        renderBoard();
+        statusText.textContent = '已悔棋撤回上一回合。';
+        startBlitzTimer();
+      }
+
+      function showHint() {
+        if (ended || thinking) return;
+        const pick = ai.chooseMove(game.board, game.currentPlayer, 'high');
+        if (pick) {
+          hintCoord = { x: pick.x, y: pick.y };
+          renderBoard();
+          statusText.textContent = `棋譜提示：建議落子於 ${coordToAlgebraic(pick.x, pick.y)}（可翻轉 ${pick.flips.length} 子）。`;
+        }
+      }
+
+      function resignGame() {
+        if (ended) return;
+        ended = true;
+        stopBlitzTimer();
+        if (modeSelect.value === 'pve' && !recorded) {
+          stats.addResult(getPlayerName(), -1);
+          recorded = true;
+        }
+        updateHud();
+        statusText.textContent = `${getPlayerName()} 已投子認輸，對局結束。`;
+      }
+
+      function openModal(title, html) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = html;
+        document.getElementById('modal-backdrop').classList.remove('hidden');
+      }
+
+      function closeModal() {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+      }
+
+      function showRanking() {
+        const list = stats.getRanking().slice(0, 10);
+        if (list.length === 0) {
+          openModal('本機棋士戰績榜', '<p>尚無對局紀錄，快開始一局檜木黑白棋吧！</p>');
+          return;
+        }
+        const rows = list.map((r, i) => `
+          <tr>
+            <td>#${i + 1}</td>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${r.wins}勝 ${r.losses}敗 ${r.draws}和</td>
+            <td>${stats.getWinRate(r).toFixed(1)}%</td>
+          </tr>
+        `).join('');
+        openModal('本機棋士戰績榜（Top 10）', `
+          <table class="ranking-table">
+            <thead><tr><th>名次</th><th>棋士</th><th>戰績</th><th>勝率</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `);
+      }
+
+      // Event Listeners
+      nameInput.addEventListener('input', updateHud);
+      modeSelect.addEventListener('change', () => {
+        diffWrap.style.opacity = modeSelect.value === 'pve' ? '1' : '0.45';
+        diffSelect.disabled = modeSelect.value !== 'pve';
+        startNewGame();
+      });
+      variantSelect.addEventListener('change', startNewGame);
+      blitzSelect.addEventListener('change', startBlitzTimer);
+
+      document.getElementById('btn-new').addEventListener('click', startNewGame);
+      document.getElementById('btn-undo').addEventListener('click', undoMove);
+      document.getElementById('btn-hint').addEventListener('click', showHint);
+      document.getElementById('btn-resign').addEventListener('click', resignGame);
+      document.getElementById('btn-ranking').addEventListener('click', showRanking);
+      document.getElementById('btn-modal-close').addEventListener('click', closeModal);
+      document.getElementById('btn-modal-confirm').addEventListener('click', closeModal);
+
+      document.getElementById('btn-sfx').addEventListener('click', (e) => {
+        audio.sfxEnabled = !audio.sfxEnabled;
+        e.target.textContent = `落子音效：${audio.sfxEnabled ? '開' : '關'}`;
+        if (audio.sfxEnabled) audio.playStoneClack(1.1);
+      });
+
+      document.getElementById('btn-bgm').addEventListener('click', (e) => {
+        const playing = audio.toggleBgm();
+        e.target.textContent = `和風雅樂：${playing ? '開' : '關'}`;
+      });
+
+      document.getElementById('btn-lighting').addEventListener('click', (e) => {
+        lightingMode = lightingMode === 'morning' ? 'twilight' : 'morning';
+        document.body.classList.toggle('lighting-twilight', lightingMode === 'twilight');
+        e.target.textContent = `光影：${lightingMode === 'morning' ? '障子晨光' : '燈籠暮光'}`;
+      });
+
+      // Initialize
+      buildGridCells();
+      renderBoard();
+    })();
+  </script>
+</body>
+</html>
